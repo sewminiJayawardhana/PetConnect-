@@ -117,11 +117,11 @@ export function ProviderLayout() {
           </button>
           <div className="ml-auto flex items-center gap-3">
             <div className="text-right">
-              <p className="text-sm font-semibold text-[#24352C]">{user?.name}</p>
+              <p className="text-sm font-semibold text-[#24352C]">{user?.name || 'Provider'}</p>
               <p className="text-xs text-[#586A60]">Pet Provider</p>
             </div>
             <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#E5EFE7] font-heading text-sm font-bold text-[#36745B]">
-              {user?.name.charAt(0)}
+              {(user?.name || 'P').charAt(0)}
             </div>
           </div>
         </header>

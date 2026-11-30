@@ -84,7 +84,7 @@ export function Navbar() {
               <Button variant="outline" size="sm" asChild>
                 <Link to={APP_ROUTES.PROFILE}>
                   <UserIcon className="h-4 w-4" />
-                  {user.name.split(' ')[0]}
+                  {(user.name || 'Account').split(' ')[0]}
                 </Link>
               </Button>
               <Button

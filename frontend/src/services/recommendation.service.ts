@@ -1,7 +1,7 @@
 import { computeMockRecommendations } from '@/data/mockRecommendations';
 import type { LifestyleQuestionnaireInput, PetRecommendation } from '@/types/recommendation.types';
 import { api, delay, USE_MOCK } from './api';
-import { petService } from './pet.service';
+import { normalizePet, petService } from './pet.service';
 
 const QUESTIONNAIRE_STORAGE_KEY = 'petconnect_last_questionnaire';
 
@@ -18,8 +18,18 @@ export const recommendationService = {
   async getRecommendations(input: LifestyleQuestionnaireInput): Promise<PetRecommendation[]> {
     this.saveQuestionnaire(input);
     if (!USE_MOCK) {
-      const { data } = await api.post<PetRecommendation[]>('/recommendations', input);
-      return data;
+      const { data } = await api.post<{
+        recommendations: Array<{
+          pet: Record<string, unknown>;
+          compatibilityScore: number;
+          matchingReasons: string[];
+        }>;
+      }>('/recommendations/pets', input);
+      return (data.recommendations ?? []).map((item) => ({
+        pet: normalizePet(item.pet),
+        compatibilityScore: item.compatibilityScore,
+        matchingReasons: item.matchingReasons,
+      }));
     }
     await delay(300);
     const pets = await petService.getPets({ status: 'AVAILABLE' });

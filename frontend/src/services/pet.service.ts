@@ -5,6 +5,119 @@ import { api, delay, USE_MOCK } from './api';
 
 const PETS_STORAGE_KEY = 'petconnect_mock_pets';
 
+const FALLBACK_PET_IMAGE =
+  'https://images.unsplash.com/photo-1587300003388-59208cc962cb?auto=format&fit=crop&w=900&q=80';
+
+export function normalizePet(raw: Record<string, unknown>): Pet {
+  const rawImages = Array.isArray(raw.images) ? raw.images : [];
+  const images = rawImages
+    .map((img) => {
+      if (typeof img === 'string') return img;
+      if (img && typeof img === 'object' && 'imageUrl' in img) {
+        return String((img as { imageUrl: string }).imageUrl);
+      }
+      return '';
+    })
+    .filter(Boolean);
+
+  const provider = raw.provider as
+    | {
+        organizationName?: string;
+        contactNumber?: string;
+        user?: { fullName?: string; email?: string };
+      }
+    | undefined;
+
+  let previousOwner: boolean | null = null;
+  if (raw.previousOwner === true || raw.previousOwner === 'YES') previousOwner = true;
+  else if (raw.previousOwner === false || raw.previousOwner === 'NO') previousOwner = false;
+
+  const rawStatus = String(raw.adoptionStatus ?? 'AVAILABLE');
+  const adoptionStatus: AdoptionStatus =
+    rawStatus === 'RESERVED'
+      ? 'PENDING'
+      : rawStatus === 'ARCHIVED'
+        ? 'UNAVAILABLE'
+        : (rawStatus as AdoptionStatus);
+
+  return {
+    petId: String(raw.petId ?? raw.id ?? ''),
+    name: String(raw.name ?? ''),
+    petType: (raw.petType as Pet['petType']) ?? 'DOG',
+    breed: String(raw.breed ?? 'Mixed Breed'),
+    ageMonths: Number(raw.ageMonths ?? 12),
+    gender: (raw.gender as Pet['gender']) ?? 'UNKNOWN',
+    color: String(raw.color ?? ''),
+    size: (raw.size as Pet['size']) ?? 'MEDIUM',
+    weightKg: Number(raw.weightKg ?? 0),
+    vaccinated: (raw.vaccinated as Pet['vaccinated']) ?? 'UNKNOWN',
+    healthCondition: (raw.healthCondition as Pet['healthCondition']) ?? 'UNKNOWN',
+    timeInShelterDays: Number(raw.timeInShelterDays ?? 0),
+    adoptionFee: Number(raw.adoptionFee ?? 0),
+    previousOwner,
+    energyLevel: (raw.energyLevel as Pet['energyLevel']) ?? 'MEDIUM',
+    temperament: Array.isArray(raw.temperament) ? raw.temperament.map(String) : [],
+    apartmentFriendly: (raw.apartmentFriendly as Pet['apartmentFriendly']) ?? 'UNKNOWN',
+    goodWithChildren: (raw.goodWithChildren as Pet['goodWithChildren']) ?? 'UNKNOWN',
+    goodWithOtherPets: (raw.goodWithOtherPets as Pet['goodWithOtherPets']) ?? 'UNKNOWN',
+    experienceRequired: (raw.experienceRequired as Pet['experienceRequired']) ?? 'BEGINNER',
+    dailyExerciseHours: Number(raw.dailyExerciseHours ?? 1),
+    groomingLevel: (raw.groomingLevel as Pet['groomingLevel']) ?? 'LOW',
+    trainingRequired: (raw.trainingRequired as Pet['trainingRequired']) ?? 'UNKNOWN',
+    description: String(raw.description ?? ''),
+    location: String(raw.location ?? ''),
+    images: images.length > 0 ? images : [FALLBACK_PET_IMAGE],
+    providerId: String(raw.providerId ?? ''),
+    providerName:
+      (raw.providerName as string | undefined) ??
+      provider?.organizationName ??
+      provider?.user?.fullName,
+    providerPhone: (raw.providerPhone as string | undefined) ?? provider?.contactNumber,
+    providerEmail: (raw.providerEmail as string | undefined) ?? provider?.user?.email,
+    adoptionStatus,
+    createdAt: String(raw.createdAt ?? new Date().toISOString()),
+  };
+}
+
+function toBackendPetPayload(values: PetFormValues) {
+  return {
+    name: values.name,
+    petType: values.petType,
+    breed: values.breed,
+    ageMonths: Number(values.ageMonths),
+    gender: values.gender,
+    color: values.color,
+    size: values.size,
+    weightKg: Number(values.weightKg),
+    vaccinated: values.vaccinated,
+    healthCondition: values.healthCondition,
+    timeInShelterDays: Number(values.timeInShelterDays),
+    adoptionFee: Number(values.adoptionFee),
+    previousOwner: values.previousOwner,
+    energyLevel: values.energyLevel,
+    temperament: values.temperament
+      .split(',')
+      .map((t) => t.trim())
+      .filter(Boolean),
+    apartmentFriendly: values.apartmentFriendly,
+    goodWithChildren: values.goodWithChildren,
+    goodWithOtherPets: values.goodWithOtherPets,
+    experienceRequired: values.experienceRequired,
+    dailyExerciseHours: Number(values.dailyExerciseHours),
+    groomingLevel: values.groomingLevel,
+    trainingRequired: values.trainingRequired,
+    description: values.description,
+    location: values.location,
+    adoptionStatus:
+      values.adoptionStatus === 'PENDING'
+        ? 'RESERVED'
+        : values.adoptionStatus === 'UNAVAILABLE'
+          ? 'ARCHIVED'
+          : values.adoptionStatus,
+    imageUrls: values.images.filter((url) => url.startsWith('http')),
+  };
+}
+
 function getStoredPets(): Pet[] {
   const raw = localStorage.getItem(PETS_STORAGE_KEY);
   if (!raw) {
@@ -21,9 +134,27 @@ function saveStoredPets(pets: Pet[]) {
 export const petService = {
   async getPets(filters?: PetFilterParams): Promise<Pet[]> {
     if (!USE_MOCK) {
-      const { data } = await api.get<Pet[]>('/pets', { params: filters });
-      return data;
+      const params: Record<string, unknown> = {};
+      if (filters?.search?.trim()) params.search = filters.search.trim();
+      if (filters?.petType && filters.petType !== 'ALL') params.petType = filters.petType;
+      if (filters?.size && filters.size !== 'ALL') params.size = filters.size;
+      if (filters?.energyLevel && filters.energyLevel !== 'ALL')
+        params.energyLevel = filters.energyLevel;
+      if (filters?.ageGroup && filters.ageGroup !== 'ALL') params.ageGroup = filters.ageGroup;
+      if (filters?.apartmentFriendlyOnly) params.apartmentFriendlyOnly = true;
+      if (filters?.goodWithChildrenOnly) params.goodWithChildrenOnly = true;
+      if (filters?.goodWithOtherPetsOnly) params.goodWithOtherPetsOnly = true;
+      if (filters?.status && filters.status !== 'ALL') params.status = filters.status;
+      if (filters?.sortBy) params.sortBy = filters.sortBy;
+
+      const { data } = await api.get<{ data: Record<string, unknown>[] } | Record<string, unknown>[]>(
+        '/pets',
+        { params }
+      );
+      const list = Array.isArray(data) ? data : (data.data ?? []);
+      return list.map(normalizePet);
     }
+
     await delay(200);
     let result = [...getStoredPets()];
 
@@ -84,8 +215,8 @@ export const petService = {
 
   async getPetById(petId: string): Promise<Pet | undefined> {
     if (!USE_MOCK) {
-      const { data } = await api.get<Pet>(`/pets/${petId}`);
-      return data;
+      const { data } = await api.get<Record<string, unknown>>(`/pets/${petId}`);
+      return normalizePet(data);
     }
     await delay(150);
     return getStoredPets().find((p) => p.petId === petId);
@@ -93,8 +224,8 @@ export const petService = {
 
   async getProviderPets(providerId: string): Promise<Pet[]> {
     if (!USE_MOCK) {
-      const { data } = await api.get<Pet[]>(`/providers/${providerId}/pets`);
-      return data;
+      const { data } = await api.get<Record<string, unknown>[]>('/providers/me/pets');
+      return data.map(normalizePet);
     }
     await delay(180);
     return getStoredPets().filter((p) => p.providerId === providerId);
@@ -102,8 +233,8 @@ export const petService = {
 
   async createPet(values: PetFormValues, providerId: string, providerName: string): Promise<Pet> {
     if (!USE_MOCK) {
-      const { data } = await api.post<Pet>('/pets', values);
-      return data;
+      const { data } = await api.post<Record<string, unknown>>('/pets', toBackendPetPayload(values));
+      return normalizePet(data);
     }
     await delay(250);
     const pets = getStoredPets();
@@ -148,8 +279,11 @@ export const petService = {
 
   async updatePet(petId: string, values: PetFormValues): Promise<Pet> {
     if (!USE_MOCK) {
-      const { data } = await api.patch<Pet>(`/pets/${petId}`, values);
-      return data;
+      const { data } = await api.patch<Record<string, unknown>>(
+        `/pets/${petId}`,
+        toBackendPetPayload(values)
+      );
+      return normalizePet(data);
     }
     await delay(250);
     const pets = getStoredPets();
@@ -174,8 +308,16 @@ export const petService = {
 
   async updatePetStatus(petId: string, adoptionStatus: AdoptionStatus): Promise<Pet> {
     if (!USE_MOCK) {
-      const { data } = await api.patch<Pet>(`/pets/${petId}/status`, { adoptionStatus });
-      return data;
+      const mapped =
+        adoptionStatus === 'PENDING'
+          ? 'RESERVED'
+          : adoptionStatus === 'UNAVAILABLE'
+            ? 'ARCHIVED'
+            : adoptionStatus;
+      const { data } = await api.patch<Record<string, unknown>>(`/pets/${petId}/status`, {
+        adoptionStatus: mapped,
+      });
+      return normalizePet(data);
     }
     await delay(180);
     const pets = getStoredPets();

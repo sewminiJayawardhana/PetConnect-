@@ -119,11 +119,11 @@ export function AdminLayout() {
           </button>
           <div className="ml-auto flex items-center gap-3">
             <div className="text-right">
-              <p className="text-sm font-semibold text-[#24352C]">{user?.name}</p>
+              <p className="text-sm font-semibold text-[#24352C]">{user?.name || 'Admin'}</p>
               <p className="text-xs text-[#586A60]">Administrator</p>
             </div>
             <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#FEF0E4] font-heading text-sm font-bold text-[#9A4E12]">
-              {user?.name.charAt(0)}
+              {(user?.name || 'A').charAt(0)}
             </div>
           </div>
         </header>

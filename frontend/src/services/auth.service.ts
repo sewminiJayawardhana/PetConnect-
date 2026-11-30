@@ -5,6 +5,24 @@ import { api, delay, USE_MOCK } from './api';
 
 const USERS_STORAGE_KEY = 'petconnect_mock_users';
 
+export function normalizeUser(raw: Record<string, unknown>): User {
+  const providerProfile = raw.providerProfile as Record<string, unknown> | undefined;
+  return {
+    id: String(raw.id ?? ''),
+    name: String(raw.name ?? raw.fullName ?? 'User'),
+    email: String(raw.email ?? ''),
+    role: (raw.role as User['role']) ?? 'ADOPTER',
+    status: (raw.status ?? raw.accountStatus ?? 'ACTIVE') as User['status'],
+    phone: raw.phone ? String(raw.phone) : undefined,
+    location: raw.location ? String(raw.location) : undefined,
+    bio: raw.bio ? String(raw.bio) : undefined,
+    organizationName:
+      (raw.organizationName as string | undefined) ??
+      (providerProfile?.organizationName as string | undefined),
+    createdAt: String(raw.createdAt ?? new Date().toISOString()),
+  };
+}
+
 export function getStoredUsers(): User[] {
   const raw = localStorage.getItem(USERS_STORAGE_KEY);
   if (!raw) {
@@ -21,8 +39,14 @@ export function saveStoredUsers(users: User[]) {
 export const authService = {
   async login(values: LoginFormValues): Promise<AuthSession> {
     if (!USE_MOCK) {
-      const { data } = await api.post<AuthSession>('/auth/login', values);
-      return data;
+      const { data } = await api.post<{ user: Record<string, unknown>; accessToken: string }>(
+        '/auth/login',
+        values
+      );
+      return {
+        user: normalizeUser(data.user),
+        accessToken: data.accessToken,
+      };
     }
     await delay(250);
     const users = getStoredUsers();
@@ -41,8 +65,20 @@ export const authService = {
 
   async register(values: RegisterFormValues): Promise<AuthSession> {
     if (!USE_MOCK) {
-      const { data } = await api.post<AuthSession>('/auth/register', values);
-      return data;
+      const { data } = await api.post<{ user: Record<string, unknown>; accessToken: string }>(
+        '/auth/register',
+        {
+          fullName: values.name,
+          email: values.email,
+          password: values.password,
+          role: values.role,
+          location: values.location,
+        }
+      );
+      return {
+        user: normalizeUser(data.user),
+        accessToken: data.accessToken,
+      };
     }
     await delay(300);
     const users = getStoredUsers();

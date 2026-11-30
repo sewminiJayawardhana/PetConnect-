@@ -1,0 +1,292 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  ADOPTER
+  PROVIDER
+  ADMIN
+}
+
+enum AccountStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum ProviderType {
+  SHELTER
+  INDIVIDUAL
+}
+
+enum PetType {
+  DOG
+  CAT
+}
+
+enum PetGender {
+  MALE
+  FEMALE
+  UNKNOWN
+}
+
+enum PetSize {
+  SMALL
+  MEDIUM
+  LARGE
+}
+
+enum EnergyLevel {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum GroomingLevel {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum ExperienceLevel {
+  BEGINNER
+  INTERMEDIATE
+  EXPERIENCED
+}
+
+enum CompatibilityFlag {
+  YES
+  NO
+  UNKNOWN
+}
+
+enum HealthCondition {
+  GOOD
+  SPECIAL_NEEDS
+  TREATMENT_ONGOING
+  UNKNOWN
+}
+
+enum PetAdoptionStatus {
+  AVAILABLE
+  RESERVED
+  ADOPTED
+  ARCHIVED
+}
+
+enum AgeRangePreference {
+  ANY
+  PUPPY_KITTEN
+  YOUNG
+  ADULT
+  SENIOR
+}
+
+enum HomeType {
+  APARTMENT
+  HOUSE_WITH_GARDEN
+}
+
+enum ApplicationStatus {
+  PENDING
+  UNDER_REVIEW
+  APPROVED
+  REJECTED
+  CANCELLED
+  COMPLETED
+}
+
+enum ReportStatus {
+  OPEN
+  RESOLVED
+  DISMISSED
+}
+
+model User {
+  id            String        @id @default(uuid())
+  fullName      String
+  email         String        @unique
+  passwordHash  String
+  phone         String?
+  location      String?
+  bio           String?
+  role          UserRole      @default(ADOPTER)
+  accountStatus AccountStatus @default(ACTIVE)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  providerProfile ProviderProfile?
+  adopterProfile  AdopterProfile?
+  favorites       Favorite[]
+  applications    AdoptionApplication[]
+  statusChanges   AdoptionStatusHistory[]
+  reports         Report[]
+}
+
+model ProviderProfile {
+  id               String       @id @default(uuid())
+  userId           String       @unique
+  providerType     ProviderType @default(INDIVIDUAL)
+  organizationName String?
+  description      String?
+  contactNumber    String?
+  address          String?
+  district         String?
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+
+  user User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  pets Pet[]
+}
+
+model Pet {
+  id                 String            @id @default(uuid())
+  providerId         String
+  externalDatasetId  String?           @unique
+  isDemoRecord       Boolean           @default(false)
+  name               String
+  petType            PetType
+  breed              String
+  ageMonths          Int
+  gender             PetGender         @default(UNKNOWN)
+  color              String
+  size               PetSize
+  weightKg           Float
+  vaccinated         CompatibilityFlag @default(UNKNOWN)
+  healthCondition    HealthCondition   @default(UNKNOWN)
+  timeInShelterDays  Int               @default(0)
+  adoptionFee        Decimal           @default(0) @db.Decimal(10, 2)
+  previousOwner      CompatibilityFlag @default(UNKNOWN)
+  energyLevel        EnergyLevel
+  temperament        String[]          @default([])
+  apartmentFriendly  CompatibilityFlag @default(UNKNOWN)
+  goodWithChildren   CompatibilityFlag @default(UNKNOWN)
+  goodWithOtherPets  CompatibilityFlag @default(UNKNOWN)
+  experienceRequired ExperienceLevel   @default(BEGINNER)
+  dailyExerciseHours Float             @default(1.0)
+  groomingLevel      GroomingLevel     @default(LOW)
+  trainingRequired   CompatibilityFlag @default(UNKNOWN)
+  description        String
+  district           String?
+  location           String
+  adoptionStatus     PetAdoptionStatus @default(AVAILABLE)
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+
+  provider     ProviderProfile       @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  images       PetImage[]
+  favorites    Favorite[]
+  applications AdoptionApplication[]
+  reports      Report[]
+
+  @@index([providerId])
+  @@index([petType, adoptionStatus])
+  @@index([size, energyLevel])
+  @@index([location])
+}
+
+model PetImage {
+  id        String   @id @default(uuid())
+  petId     String
+  imageUrl  String
+  publicId  String?
+  isPrimary Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  pet Pet @relation(fields: [petId], references: [id], onDelete: Cascade)
+
+  @@index([petId])
+}
+
+model AdopterProfile {
+  id                     String             @id @default(uuid())
+  userId                 String             @unique
+  preferredPetType       PetType?
+  preferredAgeRange      AgeRangePreference @default(ANY)
+  preferredSize          PetSize?
+  homeType               HomeType
+  preferredEnergyLevel   EnergyLevel
+  experienceLevel        ExperienceLevel    @default(BEGINNER)
+  hasChildren            Boolean            @default(false)
+  hasOtherPets           Boolean            @default(false)
+  dailyAvailableHours    Float              @default(1.5)
+  preferredGroomingLevel GroomingLevel      @default(LOW)
+  createdAt              DateTime           @default(now())
+  updatedAt              DateTime           @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Favorite {
+  id        String   @id @default(uuid())
+  userId    String
+  petId     String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  pet  Pet  @relation(fields: [petId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, petId])
+}
+
+model AdoptionApplication {
+  id                String            @id @default(uuid())
+  petId             String
+  adopterId         String
+  reasonForAdoption String
+  petCareExperience String
+  livingEnvironment HomeType
+  hasChildren       Boolean           @default(false)
+  hasOtherPets      Boolean           @default(false)
+  contactNumber     String
+  location          String
+  status            ApplicationStatus @default(PENDING)
+  providerNotes     String?
+  submittedAt       DateTime          @default(now())
+  reviewedAt        DateTime?
+  completedAt       DateTime?
+  updatedAt         DateTime          @updatedAt
+
+  pet           Pet                     @relation(fields: [petId], references: [id], onDelete: Cascade)
+  adopter       User                    @relation(fields: [adopterId], references: [id], onDelete: Cascade)
+  statusHistory AdoptionStatusHistory[]
+
+  @@index([petId, status])
+  @@index([adopterId, status])
+}
+
+model AdoptionStatusHistory {
+  id             String             @id @default(uuid())
+  applicationId  String
+  previousStatus ApplicationStatus?
+  newStatus      ApplicationStatus
+  changedBy      String
+  notes          String?
+  createdAt      DateTime           @default(now())
+
+  application AdoptionApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  user        User                @relation(fields: [changedBy], references: [id])
+
+  @@index([applicationId])
+}
+
+model Report {
+  id          String       @id @default(uuid())
+  reporterId  String
+  petId       String
+  reason      String
+  description String
+  status      ReportStatus @default(OPEN)
+  createdAt   DateTime     @default(now())
+  resolvedAt  DateTime?
+
+  reporter User @relation(fields: [reporterId], references: [id], onDelete: Cascade)
+  pet      Pet  @relation(fields: [petId], references: [id], onDelete: Cascade)
+
+  @@index([status])
+  @@index([petId])
+}

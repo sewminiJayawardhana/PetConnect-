@@ -1,12 +1,12 @@
 import type { User, UserStatus } from '@/types/user.types';
 import { api, delay, USE_MOCK } from './api';
-import { getStoredUsers, saveStoredUsers } from './auth.service';
+import { getStoredUsers, normalizeUser, saveStoredUsers } from './auth.service';
 
 export const userService = {
   async getAllUsers(): Promise<User[]> {
     if (!USE_MOCK) {
-      const { data } = await api.get<User[]>('/admin/users');
-      return data;
+      const { data } = await api.get<Record<string, unknown>[]>('/admin/users');
+      return data.map(normalizeUser);
     }
     await delay(180);
     return getStoredUsers();
@@ -14,8 +14,10 @@ export const userService = {
 
   async updateUserStatus(userId: string, status: UserStatus): Promise<User> {
     if (!USE_MOCK) {
-      const { data } = await api.patch<User>(`/admin/users/${userId}/status`, { status });
-      return data;
+      const { data } = await api.patch<Record<string, unknown>>(`/admin/users/${userId}/status`, {
+        status,
+      });
+      return normalizeUser(data);
     }
     await delay(180);
     let updated: User | undefined;
@@ -31,8 +33,13 @@ export const userService = {
 
   async updateProfile(userId: string, patch: Partial<User>): Promise<User> {
     if (!USE_MOCK) {
-      const { data } = await api.patch<User>('/users/me', patch);
-      return data;
+      const { data } = await api.patch<Record<string, unknown>>('/users/me', {
+        fullName: patch.name,
+        phone: patch.phone,
+        location: patch.location,
+        bio: patch.bio,
+      });
+      return normalizeUser(data);
     }
     await delay(200);
     let updated: User | undefined;

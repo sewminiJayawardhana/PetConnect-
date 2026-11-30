@@ -1,0 +1,4 @@
+PetID,Name,PetType,Breed,AgeMonths,Gender,Color,Size,WeightKg,Vaccinated,HealthCondition,TimeInShelterDays,AdoptionFee,PreviousOwner,AdoptionLikelihood,EnergyLevel,Temperament,ApartmentFriendly,GoodWithChildren,GoodWithOtherPets,ExperienceRequired,DailyExerciseHours,GroomingLevel,TrainingRequired,Location
+CSV-001,Milo,Dog,Beagle Mix,24,Male,Tricolor,Small,9.8,1,Good,48,4000,1,0.82,Low,"Calm,Sociable,Gentle",Yes,Yes,Yes,Beginner,1.0,Low,No,Colombo
+CSV-002,Bella,Cat,Ginger Tabby,12,Female,Orange & White,Small,3.4,1,Good,21,2500,0,0.78,Medium,"Curious,Sweet",Yes,Unknown,Yes,Beginner,1.0,Low,No,Kandy
+CSV-003,Max,Dog,Labrador Retriever Mix,36,Male,Black,Large,27.0,1,Good,60,4500,1,0.75,High,"Loyal,Energetic,Smart",No,Yes,Yes,Intermediate,2.5,Medium,No,Galle
