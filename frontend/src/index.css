@@ -1,0 +1,32 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 38 44% 97%;
+    --foreground: 148 19% 17%;
+    --card: 0 0% 100%;
+    --card-foreground: 148 19% 17%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 148 19% 17%;
+    --primary: 156 37% 33%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 27 87% 67%;
+    --secondary-foreground: 148 19% 17%;
+    --muted: 135 28% 92%;
+    --muted-foreground: 148 12% 40%;
+    --accent: 135 28% 92%;
+    --accent-foreground: 148 19% 17%;
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 36 22% 88%;
+    --input: 36 22% 85%;
+    --ring: 156 37% 33%;
+    --radius: 0.75rem;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: 'Poppins', sans-serif;
+  }
+}
