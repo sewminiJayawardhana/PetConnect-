@@ -101,9 +101,9 @@ From inspecting the pet dataset (`PET00001`–`PET00021` sample + `backend/datas
 - [x] Create `notebooks/01_data_exploration.ipynb` (shape, types, missingness, duplicates, distributions, plausibility checks)
 
 ### Phase 3: Data Cleaning and Feature Preprocessing
-- [ ] Create `notebooks/02_data_preprocessing.ipynb` and `app/services/preprocessing.py`
-- [ ] Handle `DOG`/`CAT` filtering, `AgeGroup` → `AgeMonths` fallback, `UNKNOWN` flags, encoding, scaling, and `ANY` preferences
-- [ ] Export cleaned offline evaluation dataset to `ml-service/datasets/processed/`
+- [x] Create `notebooks/02_data_preprocessing.ipynb` and `app/services/preprocessing.py`
+- [x] Handle `DOG`/`CAT` filtering, `AgeGroup` → `AgeMonths` fallback, `UNKNOWN` flags, encoding, scaling, and `ANY` preferences
+- [x] Export cleaned offline evaluation dataset to `ml-service/datasets/processed/`
 
 ### Phase 4: Nearest-Neighbor Recommendation Engine
 - [ ] Create `notebooks/03_recommendation_model.ipynb`
