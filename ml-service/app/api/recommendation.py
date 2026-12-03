@@ -1,4 +1,10 @@
-"""FastAPI recommendation route with API key verification."""
+"""FastAPI recommendation route with API key verification.
+
+What this file does:
+- Exposes the POST /recommend HTTP endpoint for the NestJS backend.
+- Checks the X-API-Key header so unauthorized callers cannot use the ML service.
+- Passes validated preferences and candidates to recommend_pets() and returns JSON.
+"""
 
 import logging
 import secrets
@@ -21,6 +27,7 @@ def verify_api_key(
     expected = settings.ml_service_api_key
     if not expected:
         return
+    # compare_digest prevents timing attacks when comparing secret keys
     if not x_api_key or not secrets.compare_digest(x_api_key, expected):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -33,6 +40,8 @@ def recommend(
     payload: RecommendRequest,
     settings: Settings = Depends(get_settings),
 ) -> RecommendResponse:
+    """Rank eligible pets for an adopter and return top K recommendations."""
+    # Log only counts (never log personal user data)
     logger.info(
         "Recommendation request received: candidates=%d topK=%d",
         len(payload.candidates),
