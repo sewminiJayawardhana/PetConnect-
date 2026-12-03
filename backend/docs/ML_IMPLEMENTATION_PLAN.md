@@ -114,8 +114,8 @@ From inspecting the pet dataset (`PET00001`–`PET00021` sample + `backend/datas
 - [x] Create 25 adopter evaluation scenarios in `ml-service/datasets/evaluation/` and run comparison script/notebook
 
 ### Phase 6: FastAPI Endpoint Implementation
-- [ ] Implement `app/config.py`, `app/schemas/request.py`, `app/schemas/response.py`, `app/api/recommendation.py`, and `app/main.py`
-- [ ] Implement `GET /health` and `POST /recommend` with `X-API-Key` auth, request limits, and Swagger docs
+- [x] Implement `app/config.py`, `app/schemas/request.py`, `app/schemas/response.py`, `app/api/recommendation.py`, and `app/main.py`
+- [x] Implement `GET /health` and `POST /recommend` with `X-API-Key` auth, request limits, and Swagger docs
 
 ### Phase 7: NestJS Backend Integration
 - [ ] Update `backend/src/integrations/ml/ml-client.service.ts` to call `POST /recommend`
