@@ -1,13 +1,18 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Info, Pencil, RotateCcw } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { AlertCircle, Info, Pencil, RotateCcw, Sparkles } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { EmptyState } from '@/components/common/EmptyState';
 import { PetCard } from '@/components/pets/PetCard';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { APP_ROUTES } from '@/constants';
 import { recommendationService } from '@/services/recommendation.service';
-import type { LifestyleQuestionnaireInput, PetRecommendation } from '@/types/recommendation.types';
+import type {
+  LifestyleQuestionnaireInput,
+  PetRecommendation,
+  RecommendationResult,
+} from '@/types/recommendation.types';
 
 const FALLBACK_INPUT: LifestyleQuestionnaireInput = {
   preferredPetType: 'ANY',
@@ -25,18 +30,31 @@ const FALLBACK_INPUT: LifestyleQuestionnaireInput = {
 export function RecommendationsPage() {
   const savedInput = recommendationService.getSavedQuestionnaire() ?? FALLBACK_INPUT;
   const [matches, setMatches] = useState<PetRecommendation[]>([]);
+  const [source, setSource] = useState<RecommendationResult['source']>('mock');
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [minScore, setMinScore] = useState<number>(0);
   const [petTypeFilter, setPetTypeFilter] = useState<'ALL' | 'DOG' | 'CAT'>('ALL');
   const [apartmentOnly, setApartmentOnly] = useState(false);
 
-  useEffect(() => {
+  const loadRecommendations = useCallback(() => {
     setLoading(true);
+    setError(null);
     recommendationService
       .getRecommendations(savedInput)
-      .then(setMatches)
+      .then((res) => {
+        setMatches(res.recommendations);
+        setSource(res.source);
+      })
+      .catch(() => {
+        setError('Unable to load personalized recommendations right now. Please try again.');
+      })
       .finally(() => setLoading(false));
   }, []);
+
+  useEffect(() => {
+    loadRecommendations();
+  }, [loadRecommendations]);
 
   const filteredMatches = useMemo(() => {
     return matches.filter((m) => {
@@ -49,13 +67,25 @@ export function RecommendationsPage() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-      <div className="mb-6">
-        <h1 className="font-heading text-3xl font-bold text-[#24352C]">
-          Top Pet Matches For You
-        </h1>
-        <p className="mt-1 text-sm text-[#586A60]">
-          Ranked based on your lifestyle and preferences.
-        </p>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="font-heading text-3xl font-bold text-[#24352C]">
+            Top Pet Matches For You
+          </h1>
+          <p className="mt-1 text-sm text-[#586A60]">
+            Ranked based on your lifestyle and preferences.
+          </p>
+        </div>
+        {!loading && !error && (
+          <Badge variant={source === 'ml-service' ? 'default' : 'soft'}>
+            <Sparkles className="h-3.5 w-3.5" />
+            {source === 'ml-service'
+              ? 'ML Similarity Ranking'
+              : source === 'rule-based-fallback'
+                ? 'Rule-Based Fallback'
+                : 'Demo Matching'}
+          </Badge>
+        )}
       </div>
 
       {/* Preferences Summary Bar */}
@@ -63,7 +93,9 @@ export function RecommendationsPage() {
         <div className="flex flex-wrap items-center gap-3">
           <span className="font-semibold">Your Preferences:</span>
           <span>Pet: {savedInput.preferredPetType}</span>
-          <span>· Home: {savedInput.homeType === 'APARTMENT' ? 'Apartment' : 'House w/ Garden'}</span>
+          <span>
+            · Home: {savedInput.homeType === 'APARTMENT' ? 'Apartment' : 'House w/ Garden'}
+          </span>
           <span>· Energy: {savedInput.preferredEnergyLevel}</span>
           <span>· Experience: {savedInput.previousExperience}</span>
         </div>
@@ -86,7 +118,7 @@ export function RecommendationsPage() {
       </div>
 
       <div className="grid gap-8 lg:grid-cols-[260px_1fr]">
-        <aside className="space-y-5 rounded-2xl border border-[#EAE4D8] bg-white p-5 self-start">
+        <aside className="self-start space-y-5 rounded-2xl border border-[#EAE4D8] bg-white p-5">
           <h2 className="font-heading text-base font-semibold text-[#24352C]">Filter Matches</h2>
 
           <div className="space-y-2 text-sm">
@@ -150,7 +182,11 @@ export function RecommendationsPage() {
 
         <div>
           <p className="mb-4 text-sm font-medium text-[#586A60]">
-            {loading ? 'Calculating matches...' : `${filteredMatches.length} Pet Matches Found`}
+            {loading
+              ? 'Calculating matches...'
+              : error
+                ? 'Could not load matches'
+                : `${filteredMatches.length} Pet Matches Found`}
           </p>
 
           {loading ? (
@@ -159,12 +195,27 @@ export function RecommendationsPage() {
                 <Skeleton key={i} className="h-96 rounded-2xl" />
               ))}
             </div>
+          ) : error ? (
+            <EmptyState
+              icon={<AlertCircle className="h-7 w-7 text-red-500" />}
+              title="Recommendation Request Failed"
+              description={error}
+              action={<Button onClick={loadRecommendations}>Try Again</Button>}
+            />
           ) : filteredMatches.length === 0 ? (
             <EmptyState
               title="No matches under these filters"
-              description="Try lowering the minimum compatibility threshold or editing your preferences."
+              description="Try adjusting your minimum compatibility threshold or editing your preferences."
               action={
-                <Button onClick={() => setMinScore(0)}>Show All Matches</Button>
+                <Button
+                  onClick={() => {
+                    setMinScore(0);
+                    setPetTypeFilter('ALL');
+                    setApartmentOnly(false);
+                  }}
+                >
+                  Show All Matches
+                </Button>
               }
             />
           ) : (

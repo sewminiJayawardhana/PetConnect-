@@ -18,3 +18,10 @@ export interface PetRecommendation {
   compatibilityScore: number;
   matchingReasons: string[];
 }
+
+export interface RecommendationResult {
+  recommendations: PetRecommendation[];
+  source: 'ml-service' | 'rule-based-fallback' | 'mock';
+  method: string;
+  algorithmVersion?: string;
+}

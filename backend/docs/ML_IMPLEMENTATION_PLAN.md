@@ -122,7 +122,7 @@ From inspecting the pet dataset (`PET00001`–`PET00021` sample + `backend/datas
 - [x] Update `backend/src/modules/recommendations/recommendations.service.ts` to pass `topK`, validate returned IDs, re-check availability, and preserve rule-based fallback
 
 ### Phase 8: Frontend Integration
-- [ ] Inspect & enhance `RecommendationsPage.tsx` error/fallback indicator while preserving UI design
+- [x] Inspect & enhance `RecommendationsPage.tsx` error/fallback indicator while preserving UI design
 
 ### Phase 9: Unit, Integration, and End-to-End Testing
 - [ ] Write Pytest unit & FastAPI HTTPX tests in `ml-service/tests/`

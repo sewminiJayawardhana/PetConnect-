@@ -1,5 +1,8 @@
 import { computeMockRecommendations } from '@/data/mockRecommendations';
-import type { LifestyleQuestionnaireInput, PetRecommendation } from '@/types/recommendation.types';
+import type {
+  LifestyleQuestionnaireInput,
+  RecommendationResult,
+} from '@/types/recommendation.types';
 import { api, delay, USE_MOCK } from './api';
 import { normalizePet, petService } from './pet.service';
 
@@ -15,24 +18,38 @@ export const recommendationService = {
     return raw ? (JSON.parse(raw) as LifestyleQuestionnaireInput) : null;
   },
 
-  async getRecommendations(input: LifestyleQuestionnaireInput): Promise<PetRecommendation[]> {
+  async getRecommendations(input: LifestyleQuestionnaireInput): Promise<RecommendationResult> {
     this.saveQuestionnaire(input);
     if (!USE_MOCK) {
       const { data } = await api.post<{
+        source?: 'ml-service' | 'rule-based-fallback';
+        method?: string;
+        algorithmVersion?: string;
         recommendations: Array<{
           pet: Record<string, unknown>;
           compatibilityScore: number;
           matchingReasons: string[];
         }>;
       }>('/recommendations/pets', input);
-      return (data.recommendations ?? []).map((item) => ({
-        pet: normalizePet(item.pet),
-        compatibilityScore: item.compatibilityScore,
-        matchingReasons: item.matchingReasons,
-      }));
+
+      return {
+        source: data.source ?? 'rule-based-fallback',
+        method: data.method ?? 'rule-based-fallback',
+        algorithmVersion: data.algorithmVersion,
+        recommendations: (data.recommendations ?? []).map((item) => ({
+          pet: normalizePet(item.pet),
+          compatibilityScore: item.compatibilityScore,
+          matchingReasons: item.matchingReasons,
+        })),
+      };
     }
+
     await delay(300);
     const pets = await petService.getPets({ status: 'AVAILABLE' });
-    return computeMockRecommendations(pets, input);
+    return {
+      source: 'mock',
+      method: 'mock-local',
+      recommendations: computeMockRecommendations(pets, input),
+    };
   },
 };
