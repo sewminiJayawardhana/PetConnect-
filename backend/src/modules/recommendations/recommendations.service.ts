@@ -5,6 +5,9 @@ import { UpsertAdopterProfileDto } from '@/modules/adopter-profiles/dto/upsert-a
 import { PrismaService } from '@/prisma/prisma.service';
 import { RuleBasedRecommendationStrategy } from './strategies/rule-based-recommendation.strategy';
 
+const ADVISORY_NOTICE =
+  'Compatibility scores are recommendation estimates, not guarantees of adoption.';
+
 @Injectable()
 export class RecommendationsService {
   constructor(
@@ -13,7 +16,7 @@ export class RecommendationsService {
     private readonly ruleBased: RuleBasedRecommendationStrategy
   ) {}
 
-  async recommendPets(preferences: UpsertAdopterProfileDto) {
+  async recommendPets(preferences: UpsertAdopterProfileDto, topK = 5) {
     const availablePets = await this.prisma.pet.findMany({
       where: {
         adoptionStatus: PetAdoptionStatus.AVAILABLE,
@@ -23,33 +26,59 @@ export class RecommendationsService {
     });
 
     const eligible = this.applySafetyFilters(preferences, availablePets);
+    if (eligible.length === 0) {
+      return {
+        source: this.mlClient.isEnabled() ? 'ml-service' : 'rule-based-fallback',
+        method: this.mlClient.isEnabled() ? 'nearest_neighbors' : 'rule-based-fallback',
+        advisoryNotice: ADVISORY_NOTICE,
+        recommendations: [],
+      };
+    }
 
-    const mlResults = await this.mlClient.predict(preferences, eligible);
-    if (mlResults) {
-      const petMap = new Map(eligible.map((p) => [p.id, p]));
-      const recommendations = mlResults
-        .filter((r) => petMap.has(r.petId))
-        .map((r) => ({
-          pet: petMap.get(r.petId)!,
-          compatibilityScore: r.compatibilityScore,
-          matchingReasons: r.matchingReasons,
-        }));
+    const eligibleIds = new Set(eligible.map((p) => p.id));
+    const mlResponse = await this.mlClient.predict(preferences, eligible, topK);
 
-      if (recommendations.length > 0) {
-        return {
-          source: 'ml-service',
-          advisoryNotice:
-            'Compatibility scores are recommendation estimates, not guarantees of adoption.',
-          recommendations,
-        };
+    if (mlResponse) {
+      const validIds = mlResponse.recommendations
+        .map((r) => r.petId)
+        .filter((id) => eligibleIds.has(id));
+
+      if (validIds.length > 0) {
+        // Re-check availability in PostgreSQL before returning final recommendations
+        const freshPets = await this.prisma.pet.findMany({
+          where: {
+            id: { in: validIds },
+            adoptionStatus: PetAdoptionStatus.AVAILABLE,
+          },
+          include: { images: { orderBy: { isPrimary: 'desc' } } },
+        });
+        const freshMap = new Map(freshPets.map((p) => [p.id, p]));
+
+        const recommendations = mlResponse.recommendations
+          .filter((r) => freshMap.has(r.petId))
+          .map((r) => ({
+            pet: freshMap.get(r.petId)!,
+            compatibilityScore: r.compatibilityScore,
+            matchingReasons: r.matchingReasons,
+          }));
+
+        if (recommendations.length > 0) {
+          return {
+            source: 'ml-service',
+            method: mlResponse.method,
+            algorithmVersion: mlResponse.algorithmVersion,
+            advisoryNotice: ADVISORY_NOTICE,
+            recommendations,
+          };
+        }
       }
     }
 
     return {
       source: 'rule-based-fallback',
-      advisoryNotice:
-        'Compatibility scores are recommendation estimates, not guarantees of adoption.',
-      recommendations: this.ruleBased.rank(preferences, eligible),
+      method: 'rule-based-fallback',
+      advisoryNotice: ADVISORY_NOTICE,
+      recommendations: this.ruleBased.rank(preferences, eligible).slice(0, topK),
     };
   }
 

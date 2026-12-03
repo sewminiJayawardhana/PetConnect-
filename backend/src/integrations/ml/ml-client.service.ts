@@ -9,6 +9,12 @@ export interface MlPredictionItem {
   matchingReasons: string[];
 }
 
+export interface MlRecommendResponse {
+  recommendations: MlPredictionItem[];
+  method: string;
+  algorithmVersion: string;
+}
+
 @Injectable()
 export class MlClientService {
   private readonly logger = new Logger(MlClientService.name);
@@ -30,8 +36,9 @@ export class MlClientService {
 
   async predict(
     preferences: UpsertAdopterProfileDto,
-    candidates: Pet[]
-  ): Promise<MlPredictionItem[] | null> {
+    candidates: Pet[],
+    topK = 5
+  ): Promise<MlRecommendResponse | null> {
     if (!this.enabled || candidates.length === 0) {
       return null;
     }
@@ -40,7 +47,7 @@ export class MlClientService {
     const timer = setTimeout(() => controller.abort(), this.timeoutMs);
 
     try {
-      const response = await fetch(`${this.baseUrl}/predict`, {
+      const response = await fetch(`${this.baseUrl}/recommend`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -51,16 +58,17 @@ export class MlClientService {
           candidates: candidates.map((p) => ({
             id: p.id,
             petType: p.petType,
+            ageMonths: p.ageMonths,
             size: p.size,
             energyLevel: p.energyLevel,
             groomingLevel: p.groomingLevel,
             dailyExerciseHours: p.dailyExerciseHours,
-            ageMonths: p.ageMonths,
             apartmentFriendly: p.apartmentFriendly,
             goodWithChildren: p.goodWithChildren,
             goodWithOtherPets: p.goodWithOtherPets,
             experienceRequired: p.experienceRequired,
           })),
+          topK,
         }),
         signal: controller.signal,
       });
@@ -70,10 +78,21 @@ export class MlClientService {
         return null;
       }
 
-      const payload = (await response.json()) as { results?: MlPredictionItem[] };
-      return Array.isArray(payload.results) ? payload.results : null;
+      const payload = (await response.json()) as Partial<MlRecommendResponse>;
+      if (!Array.isArray(payload.recommendations)) {
+        this.logger.warn('ML service returned malformed payload; falling back to rules');
+        return null;
+      }
+
+      return {
+        recommendations: payload.recommendations,
+        method: payload.method ?? 'nearest_neighbors',
+        algorithmVersion: payload.algorithmVersion ?? '1.0.0',
+      };
     } catch (err) {
-      this.logger.warn(`ML service unavailable (${err instanceof Error ? err.message : 'error'}); falling back to rules`);
+      this.logger.warn(
+        `ML service unavailable (${err instanceof Error ? err.message : 'error'}); falling back to rules`
+      );
       return null;
     } finally {
       clearTimeout(timer);

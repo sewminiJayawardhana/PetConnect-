@@ -118,8 +118,8 @@ From inspecting the pet dataset (`PET00001`–`PET00021` sample + `backend/datas
 - [x] Implement `GET /health` and `POST /recommend` with `X-API-Key` auth, request limits, and Swagger docs
 
 ### Phase 7: NestJS Backend Integration
-- [ ] Update `backend/src/integrations/ml/ml-client.service.ts` to call `POST /recommend`
-- [ ] Update `backend/src/modules/recommendations/recommendations.service.ts` to pass `topK`, validate returned IDs, re-check availability, and preserve rule-based fallback
+- [x] Update `backend/src/integrations/ml/ml-client.service.ts` to call `POST /recommend`
+- [x] Update `backend/src/modules/recommendations/recommendations.service.ts` to pass `topK`, validate returned IDs, re-check availability, and preserve rule-based fallback
 
 ### Phase 8: Frontend Integration
 - [ ] Inspect & enhance `RecommendationsPage.tsx` error/fallback indicator while preserving UI design
