@@ -110,8 +110,8 @@ From inspecting the pet dataset (`PET00001`–`PET00021` sample + `backend/datas
 - [x] Implement `app/services/similarity.py`, `app/utils/explanations.py`, and `app/services/recommendation.py`
 
 ### Phase 5: Baseline Comparison and Evaluation
-- [ ] Implement `app/services/baseline.py`
-- [ ] Create 25 adopter evaluation scenarios in `ml-service/datasets/evaluation/` and run comparison script/notebook
+- [x] Implement `app/services/baseline.py`
+- [x] Create 25 adopter evaluation scenarios in `ml-service/datasets/evaluation/` and run comparison script/notebook
 
 ### Phase 6: FastAPI Endpoint Implementation
 - [ ] Implement `app/config.py`, `app/schemas/request.py`, `app/schemas/response.py`, `app/api/recommendation.py`, and `app/main.py`
