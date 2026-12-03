@@ -106,8 +106,8 @@ From inspecting the pet dataset (`PET00001`–`PET00021` sample + `backend/datas
 - [x] Export cleaned offline evaluation dataset to `ml-service/datasets/processed/`
 
 ### Phase 4: Nearest-Neighbor Recommendation Engine
-- [ ] Create `notebooks/03_recommendation_model.ipynb`
-- [ ] Implement `app/services/similarity.py`, `app/utils/explanations.py`, and `app/services/recommendation.py`
+- [x] Create `notebooks/03_recommendation_model.ipynb`
+- [x] Implement `app/services/similarity.py`, `app/utils/explanations.py`, and `app/services/recommendation.py`
 
 ### Phase 5: Baseline Comparison and Evaluation
 - [ ] Implement `app/services/baseline.py`
